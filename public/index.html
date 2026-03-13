@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tent Designer App</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div>
+        <p class="eyebrow">Embedded legacy module</p>
+        <h1>Tent Designer App</h1>
+        <p class="lede">
+          A host shell around the isolated Cesium viewer. The designer runs in a same-origin iframe to avoid CSS and global JS conflicts.
+        </p>
+      </div>
+
+      <section class="panel">
+        <h2>Designer Status</h2>
+        <p id="designer-status">Waiting for designer...</p>
+        <p id="designer-address" class="muted">No location selected yet.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Current State</h2>
+        <dl class="state-grid">
+          <div><dt>Rotation</dt><dd id="state-rotation">0°</dd></div>
+          <div><dt>Offset X</dt><dd id="state-ox">0m</dd></div>
+          <div><dt>Offset Y</dt><dd id="state-oy">0m</dd></div>
+          <div><dt>Altitude</dt><dd id="state-alt">0m</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel">
+        <h2>Save Snapshot</h2>
+        <label class="field">
+          <span>Name</span>
+          <input id="design-name" type="text" placeholder="Downtown event layout">
+        </label>
+        <button id="save-design" class="primary-btn" type="button">Save Current Design</button>
+        <p id="save-feedback" class="muted"></p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-row">
+          <h2>Saved Designs</h2>
+          <button id="refresh-designs" class="ghost-btn" type="button">Refresh</button>
+        </div>
+        <div id="saved-designs" class="saved-list">
+          <p class="muted">No saved designs yet.</p>
+        </div>
+      </section>
+    </aside>
+
+    <main class="workspace">
+      <div class="workspace-header">
+        <div>
+          <p class="eyebrow">Viewer</p>
+          <h2>Legacy Cesium Tent Designer</h2>
+        </div>
+        <button id="reload-designer" class="ghost-btn" type="button">Reload Designer</button>
+      </div>
+
+      <div class="designer-frame-wrap">
+        <iframe
+          id="designer-frame"
+          title="Tent Designer"
+          src="/legacy/tent-designer/index.html"
+          loading="eager"
+          referrerpolicy="strict-origin-when-cross-origin"
+        ></iframe>
+      </div>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

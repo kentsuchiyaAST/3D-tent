@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Legacy Tent Designer</title>
+  <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.111/Build/Cesium/Widgets/widgets.css">
+  <link rel="stylesheet" href="/legacy/tent-designer/designer.css">
+</head>
+<body>
+  <div id="setup">
+    <div class="card">
+      <h2>Structure Tent 3D Viewer</h2>
+      <div class="sub">100' x 510' structure tent plus 4 Dockzilla DZS29206 units. Enter the installation address to start.</div>
+      <div class="field">
+        <label>Installation Address or Venue Name</label>
+        <input type="text" id="addr" placeholder="e.g. MetLife Stadium, East Rutherford NJ">
+      </div>
+      <button class="btn-main" id="start-btn" type="button">View in 3D</button>
+      <div id="err"></div>
+    </div>
+  </div>
+
+  <div id="loading">
+    <div class="spinner"></div>
+    <div id="lmsg">Loading...</div>
+  </div>
+
+  <div id="cesiumContainer"></div>
+
+  <div id="ui">
+    <div class="uc">
+      <div class="ut">Layer Visibility</div>
+      <button class="tbtn" id="t-fabric" type="button">Fabric (Roof &amp; Walls)</button>
+      <button class="tbtn" id="t-struct" type="button">Structural Frame</button>
+      <button class="tbtn" id="t-dock" type="button">Dockzilla Units</button>
+    </div>
+    <div class="uc">
+      <div class="ut">Tent Position</div>
+      <div class="sr-rot">
+        <label>Rotation</label>
+        <input type="range" id="rot" min="0" max="360" value="0">
+        <input type="number" class="rot-num" id="rot-n" min="0" max="360" step="1" value="0">
+      </div>
+      <div class="sr">
+        <label>&larr; E / W &rarr;</label>
+        <input type="range" id="ox" min="-300" max="300" value="0">
+        <span class="v" id="ox-v">0m</span>
+      </div>
+      <div class="sr">
+        <label>&uarr; N / S &darr;</label>
+        <input type="range" id="oy" min="-300" max="300" value="0">
+        <span class="v" id="oy-v">0m</span>
+      </div>
+      <div class="sr">
+        <label>Altitude</label>
+        <input type="range" id="alt" min="-100" max="500" value="50" step="1">
+        <span class="v" id="alt-v">50m</span>
+      </div>
+      <button class="btn-sm" id="focus-btn" type="button">Focus on Tent</button>
+    </div>
+  </div>
+
+  <div id="dbg"></div>
+  <div id="hint">Left drag: rotate | Right drag: pan | Scroll: zoom</div>
+
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.111/Build/Cesium/Cesium.js"></script>
+  <script src="/legacy/tent-designer/designer.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "tent-designer-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone host app for the Cesium tent designer",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  }
+}

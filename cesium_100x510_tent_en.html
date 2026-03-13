@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.111/Build/Cesium/Widgets/widgets.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:Arial,sans-serif;overflow:hidden;background:#000;}
+#cesiumContainer{width:100vw;height:100vh;}
+#setup{position:fixed;inset:0;z-index:300;background:linear-gradient(135deg,#0f172a,#1e3a5f);
+  display:flex;align-items:center;justify-content:center;}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);
+  border-radius:16px;padding:34px 42px;width:420px;color:#fff;}
+.card h2{font-size:18px;color:#90caf9;margin-bottom:6px;}
+.sub{font-size:11px;color:#94a3b8;margin-bottom:24px;line-height:1.7;}
+.field label{display:block;font-size:10px;color:#94a3b8;margin-bottom:6px;
+  text-transform:uppercase;letter-spacing:.6px;}
+.field input{width:100%;padding:11px 14px;border-radius:8px;
+  border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);
+  color:#fff;font-size:14px;outline:none;}
+.field input:focus{border-color:#60a5fa;}
+.field input::placeholder{color:#475569;}
+.btn-main{width:100%;padding:13px;background:#2563eb;border:none;
+  border-radius:8px;color:#fff;font-size:14px;font-weight:bold;cursor:pointer;margin-top:14px;}
+.btn-main:hover{background:#1d4ed8;}
+#err{color:#f87171;font-size:11px;margin-top:8px;min-height:16px;}
+#loading{position:fixed;inset:0;z-index:200;background:rgba(8,14,28,.95);
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+.spinner{width:36px;height:36px;border:3px solid rgba(255,255,255,.15);
+  border-top-color:#60a5fa;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+#lmsg{font-size:12px;color:#94a3b8;}
+#ui{position:fixed;top:12px;left:12px;z-index:100;display:none;
+  flex-direction:column;gap:7px;pointer-events:none;}
+.uc{background:rgba(8,14,28,.9);border:1px solid rgba(255,255,255,.15);
+  border-radius:9px;padding:11px 14px;color:#e2e8f0;font-size:11px;
+  pointer-events:all;min-width:220px;}
+.ut{font-size:11px;font-weight:bold;color:#90caf9;margin-bottom:8px;}
+.sr{display:flex;align-items:center;gap:7px;margin-top:5px;font-size:10px;color:#94a3b8;}
+.sr label{width:56px;flex-shrink:0;}
+.sr input[type=range]{flex:1;cursor:pointer;accent-color:#60a5fa;}
+.sr .v{width:52px;text-align:right;color:#e2e8f0;font-weight:bold;font-size:10px;}
+.sr-rot{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:10px;color:#94a3b8;}
+.sr-rot label{width:56px;flex-shrink:0;}
+.sr-rot input[type=range]{flex:1;cursor:pointer;accent-color:#60a5fa;min-width:0;}
+.rot-num{width:52px;flex-shrink:0;padding:3px 5px;border-radius:4px;
+  border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.09);
+  color:#e2e8f0;font-size:11px;font-weight:bold;text-align:right;outline:none;}
+.rot-num:focus{border-color:#60a5fa;}
+.btn-sm{width:100%;margin-top:8px;padding:7px;background:rgba(37,99,235,.7);
+  border:none;border-radius:5px;color:#fff;font-size:11px;cursor:pointer;}
+.tbtn{display:block;width:100%;text-align:left;margin-bottom:4px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);
+  border-radius:5px;color:#e2e8f0;font-size:11px;padding:5px 9px;cursor:pointer;}
+.tbtn:last-child{margin-bottom:0;}
+.tbtn.off{opacity:.35;background:rgba(0,0,0,.2);}
+#hint{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,.6);color:#ccc;font-size:10px;padding:4px 16px;
+  border-radius:12px;z-index:100;}
+#dbg{position:fixed;top:12px;right:12px;z-index:100;background:rgba(0,0,0,.8);
+  border:1px solid #333;border-radius:8px;padding:10px 14px;
+  color:#94a3b8;font-size:10px;display:none;line-height:1.8;max-width:240px;}
+</style>
+</head>
+<body>
+
+<div id="setup">
+  <div class="card">
+    <h2>🏕 Structure Tent 3D Viewer</h2>
+    <div class="sub">100′ × 510′ Structure Tent + 4× Dockzilla DZS29206<br>Enter the installation address below to get started.</div>
+    <div class="field">
+      <label>Installation Address or Venue Name</label>
+      <input type="text" id="addr" placeholder="e.g. MetLife Stadium, East Rutherford NJ"
+             onkeydown="if(event.key==='Enter')start()">
+    </div>
+    <button class="btn-main" onclick="start()">View in 3D →</button>
+    <div id="err"></div>
+  </div>
+</div>
+
+<div id="loading">
+  <div class="spinner"></div>
+  <div id="lmsg">Loading...</div>
+</div>
+
+<div id="cesiumContainer"></div>
+
+<div id="ui">
+  <div class="uc">
+    <div class="ut">🔲 Layer Visibility</div>
+    <button class="tbtn" id="t-fabric" onclick="toggleLayer('fabric')">🏕 Fabric (Roof &amp; Walls)</button>
+    <button class="tbtn" id="t-struct" onclick="toggleLayer('struct')">🔩 Structural Frame</button>
+    <button class="tbtn" id="t-dock"   onclick="toggleLayer('dock')">🚛 Dockzilla Units</button>
+  </div>
+  <div class="uc">
+    <div class="ut">⚙️ Tent Position</div>
+    <div class="sr-rot">
+      <label>Rotation</label>
+      <input type="range" id="rot" min="0" max="360" value="0" oninput="syncRotFromSlider()">
+      <input type="number" class="rot-num" id="rot-n" min="0" max="360" step="1" value="0"
+             oninput="syncSliderOnly()" onblur="commitRot()" onkeydown="onRotKey(event)">
+    </div>
+    <div class="sr"><label>← E / W →</label>
+      <input type="range" id="ox" min="-300" max="300" value="0" oninput="redraw()">
+      <span class="v" id="ox-v">0m</span></div>
+    <div class="sr"><label>↑ N / S ↓</label>
+      <input type="range" id="oy" min="-300" max="300" value="0" oninput="redraw()">
+      <span class="v" id="oy-v">0m</span></div>
+    <div class="sr"><label>Altitude</label>
+      <input type="range" id="alt" min="-100" max="500" value="50" step="1" oninput="redraw()">
+      <span class="v" id="alt-v">50m</span></div>
+    <button class="btn-sm" onclick="flyTo()">🎯 Focus on Tent</button>
+  </div>
+</div>
+
+<div id="dbg"></div>
+<div id="hint">Left drag: rotate &nbsp;|&nbsp; Right drag: pan &nbsp;|&nbsp; Scroll: zoom</div>
+
+<script src="https://cesium.com/downloads/cesiumjs/releases/1.111/Build/Cesium/Cesium.js"></script>
+<script>
+const GKEY   = 'AIzaSyDrSg3uAeMRHlBtWHIuJmBK2CFxMMWgggA';
+const CTOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJmYWMyYTgyYy0zY2RhLTQ0ZTItODA3MC05MTkxZDQ5OWE0MTUiLCJpZCI6Mzk5NDU1LCJpYXQiOjE3NzI4MzExMjZ9.oDCz-ikEXLrYeb0R85KW_O61enOKOl60z75WS-hcA_A';
+
+const L=51,W=10,EH=1.0,RH=2.575,BAY=1.5,NF=35;
+const BRACED=new Set([1,7,13,19,25,31,34]);
+const DW=0.9,DH=1.4,DTH=1.492,DSHP=0.25,PH=0.4,RLEN=3.0,RLVL=0.8,RWID=0.8;
+const DOCK_TY=[(1.452+2.819)/2,(3.679+5.000)/2,(5.000+6.321)/2,(7.181+8.548)/2];
+const GP=[{y:0,t:'C'},{y:1.452,t:'S'},{y:2.819,t:'S'},{y:3.679,t:'M'},
+  {y:5.000,t:'M'},{y:6.321,t:'M'},{y:7.181,t:'S'},{y:8.548,t:'S'},{y:10,t:'C'}];
+function postH(q){return q.t==='M'?EH+Math.min(q.y,W-q.y)/(W/2)*(RH-EH):EH;}
+const JY=W/4,JZ=(EH+RH)/2;
+const U2M=3.048;
+
+let viewer,baseLat,baseLng;
+const vis={fabric:true,struct:true,dock:true};
+const layers={fabric:[],struct:[],dock:[]};
+
+function dbg(html){const el=document.getElementById('dbg');el.style.display='block';el.innerHTML=html;}
+function clampRot(v){v=parseFloat(v);if(isNaN(v))return 0;return Math.max(0,Math.min(360,Math.round(v)));}
+function syncRotFromSlider(){const v=clampRot(document.getElementById('rot').value);document.getElementById('rot-n').value=v;redraw();}
+function syncSliderOnly(){const v=clampRot(document.getElementById('rot-n').value);document.getElementById('rot').value=v;}
+function commitRot(){const v=clampRot(document.getElementById('rot-n').value);document.getElementById('rot-n').value=v;document.getElementById('rot').value=v;redraw();}
+function onRotKey(e){
+  if(e.key==='Enter'){commitRot();document.getElementById('rot-n').blur();}
+  else if(e.key==='ArrowUp'){e.preventDefault();const v=Math.min(360,clampRot(document.getElementById('rot-n').value)+1);document.getElementById('rot-n').value=v;document.getElementById('rot').value=v;redraw();}
+  else if(e.key==='ArrowDown'){e.preventDefault();const v=Math.max(0,clampRot(document.getElementById('rot-n').value)-1);document.getElementById('rot-n').value=v;document.getElementById('rot').value=v;redraw();}
+}
+function getRotValue(){return clampRot(document.getElementById('rot-n').value);}
+
+function pt(x,y,z,rot,ox,oy,alt){
+  const r=rot*Math.PI/180;
+  const lx=(x-L/2)*U2M,ly=(y-W/2)*U2M;
+  const ex=lx*Math.cos(r)-ly*Math.sin(r)+ox;
+  const ny=lx*Math.sin(r)+ly*Math.cos(r)+oy;
+  const lr=baseLat*Math.PI/180;
+  return Cesium.Cartesian3.fromDegrees(
+    baseLng+ex/(111320*Math.cos(lr)),
+    baseLat+ny/111320,
+    alt+z*U2M
+  );
+}
+
+function seg(layer,x1,y1,z1,x2,y2,z2,hex,w,rot,ox,oy,alt){
+  const col=Cesium.Color.fromCssColorString(hex);
+  const e=viewer.entities.add({
+    polyline:{
+      positions:[pt(x1,y1,z1,rot,ox,oy,alt),pt(x2,y2,z2,rot,ox,oy,alt)],
+      width:w||2,
+      material:new Cesium.ColorMaterialProperty(col),
+      depthFailMaterial:new Cesium.ColorMaterialProperty(col.withAlpha(0.35)),
+      arcType:Cesium.ArcType.NONE,clampToGround:false,
+    }
+  });
+  e.show=vis[layer];layers[layer].push(e);
+}
+
+function poly(layer,positions,hex,alpha,rot,ox,oy,alt){
+  const col=Cesium.Color.fromCssColorString(hex).withAlpha(alpha);
+  const e=viewer.entities.add({
+    polygon:{
+      hierarchy:new Cesium.PolygonHierarchy(positions.map(([x,y,z])=>pt(x,y,z,rot,ox,oy,alt))),
+      perPositionHeight:true,material:col,outline:false,
+    }
+  });
+  e.show=vis[layer];layers[layer].push(e);
+}
+
+function drawTent(rot,ox,oy,alt){
+  viewer.entities.removeAll();
+  layers.fabric=[];layers.struct=[];layers.dock=[];
+  const ss=(layer,x1,y1,z1,x2,y2,z2,c,w)=>seg(layer,x1,y1,z1,x2,y2,z2,c,w,rot,ox,oy,alt);
+  const pp=(layer,pts,c,a)=>poly(layer,pts,c,a,rot,ox,oy,alt);
+
+  for(let f=0;f<NF;f++){const x0=f*BAY,x1=(f+1)*BAY;
+    pp('fabric',[[x0,0,EH],[x1,0,EH],[x1,W/2,RH],[x0,W/2,RH]],'#ffffff',1.0);
+    pp('fabric',[[x0,W/2,RH],[x1,W/2,RH],[x1,W,EH],[x0,W,EH]],'#ffffff',1.0);}
+  for(let f=0;f<NF;f++){const x0=f*BAY,x1=(f+1)*BAY;
+    pp('fabric',[[x0,0,0],[x1,0,0],[x1,0,EH],[x0,0,EH]],'#ffffff',1.0);}
+  for(let f=0;f<NF;f++){const x0=f*BAY,x1=(f+1)*BAY;
+    pp('fabric',[[x0,W,0],[x1,W,0],[x1,W,EH],[x0,W,EH]],'#ffffff',1.0);}
+  pp('fabric',[[0,0,0],[0,0,EH],[0,W/2,RH],[0,W,EH],[0,W,0]],'#ffffff',1.0);
+  pp('fabric',[[L,0,0],[L,0,EH],[L,W/2,RH],[L,W,EH],[L,W,0]],'#ffffff',1.0);
+
+  for(let f=0;f<NF;f++) ss('struct',f*BAY,W,0,f*BAY,W,EH,'#888888',1.5);
+  ss('struct',0,W,EH,L,W,EH,'#aaaaaa',2);ss('struct',0,W,0,L,W,0,'#888888',1.2);
+  for(const b of BRACED){const x0=(b-1)*BAY,x1=b*BAY;ss('struct',x0,W,0,x1,W,EH,'#666666',1.2);ss('struct',x0,W,EH,x1,W,0,'#666666',1.2);}
+  for(let f=0;f<NF;f++) ss('struct',f*BAY,W/2,RH,f*BAY,W,EH,'#999999',1.5);
+  for(let q=1;q<=7;q++){const t=q/8,py=W/2+t*W/2,pz=RH-t*(RH-EH);ss('struct',0,py,pz,L,py,pz,'#888888',1.2);}
+  for(let f=0;f<NF;f++) ss('struct',f*BAY,0,EH,f*BAY,W/2,RH,'#ffffff',2.5);
+  for(let q=1;q<=7;q++){const t=q/8,py=t*W/2,pz=EH+t*(RH-EH);ss('struct',0,py,pz,L,py,pz,'#dddddd',1.5);}
+  ss('struct',0,W/2,RH,L,W/2,RH,'#ffffff',4);
+  for(let f=0;f<NF;f++) ss('struct',f*BAY,0,0,f*BAY,0,EH,f===0||f===NF-1?'#ffffff':'#cccccc',f===0||f===NF-1?3.5:2);
+  ss('struct',0,0,EH,L,0,EH,'#ffffff',3.5);ss('struct',0,0,0,L,0,0,'#cccccc',2);
+  for(const b of BRACED){const x0=(b-1)*BAY,x1=b*BAY;ss('struct',x0,0,0,x1,0,EH,'#55aaff',2);ss('struct',x0,0,EH,x1,0,0,'#55aaff',2);}
+  function gable(gx,prim){
+    const wc=prim?'#ffffff':'#aaaaaa',mc=prim?'#cccccc':'#888888';
+    ss('struct',gx,0,0,gx,W,0,'#555555',1.2);
+    for(const q of GP) ss('struct',gx,q.y,0,gx,q.y,postH(q),q.t==='C'?wc:q.t==='M'?mc:'#bbbbbb',q.t==='C'?3:2);
+    ss('struct',gx,0,EH,gx,W,EH,wc,2.5);
+    ss('struct',gx,0,EH,gx,JY,JZ,wc,3);ss('struct',gx,JY,JZ,gx,W/2,RH,wc,3);
+    ss('struct',gx,W,EH,gx,W-JY,JZ,mc,2);ss('struct',gx,W-JY,JZ,gx,W/2,RH,mc,2);
+    ss('struct',gx,0,0,gx,0,EH,wc,prim?4:2.5);ss('struct',gx,W,0,gx,W,EH,mc,2);
+  }
+  gable(0,true);gable(L,false);
+
+  function dock(tyCen){
+    const hw=DW/2,hrw=RWID/2,hh=.25;
+    const D='#44aaff',R='#3388ee',H='#77bbff';
+    const sd=(x1,y1,z1,x2,y2,z2,c,w)=>ss('dock',x1,y1,z1,x2,y2,z2,c,w);
+    sd(0,tyCen-hw,0,0,tyCen-hw,DH,D,2.5);sd(0,tyCen+hw,0,0,tyCen+hw,DH,D,2.5);
+    sd(0,tyCen-hw,DH,0,tyCen+hw,DH,D,2.5);
+    sd(0,tyCen-hw,DH,0,tyCen-hw,DTH,D,2);sd(0,tyCen+hw,DH,0,tyCen+hw,DTH,D,2);
+    sd(0,tyCen-hw,DTH,0,tyCen+hw,DTH,D,2.5);
+    sd(DSHP,tyCen-hw,0,DSHP,tyCen+hw,0,D,2);
+    sd(DSHP,tyCen-hw,0,DSHP,tyCen-hw,DTH,D,2);sd(DSHP,tyCen+hw,0,DSHP,tyCen+hw,DTH,D,2);
+    sd(DSHP,tyCen-hw,DTH,DSHP,tyCen+hw,DTH,D,2);
+    sd(0,tyCen-hw,0,DSHP,tyCen-hw,0,D,2);sd(0,tyCen+hw,0,DSHP,tyCen+hw,0,D,2);
+    sd(0,tyCen-hw,DTH,DSHP,tyCen-hw,DTH,D,2);sd(0,tyCen+hw,DTH,DSHP,tyCen+hw,DTH,D,2);
+    sd(0,tyCen-hw,PH,DSHP,tyCen-hw,PH,D,2);sd(0,tyCen+hw,PH,DSHP,tyCen+hw,PH,D,2);
+    sd(0,tyCen-hw,PH,0,tyCen+hw,PH,D,2);sd(DSHP,tyCen-hw,PH,DSHP,tyCen+hw,PH,D,2);
+    sd(0,tyCen-hrw,PH,RLEN,tyCen-hrw,0,R,2.5);sd(0,tyCen+hrw,PH,RLEN,tyCen+hrw,0,R,2.5);
+    for(let i=1;i<=4;i++){const t=i/5,rx=RLEN*t,rv=PH*(1-t);sd(rx,tyCen-hrw,rv,rx,tyCen+hrw,rv,R,1.8);}
+    sd(RLEN,tyCen-hrw,0,RLEN+RLVL,tyCen-hrw,0,R,2);sd(RLEN,tyCen+hrw,0,RLEN+RLVL,tyCen+hrw,0,R,2);
+    sd(RLEN+RLVL,tyCen-hrw,0,RLEN+RLVL,tyCen+hrw,0,R,2);
+    sd(0,tyCen-hrw,PH+hh,RLEN,tyCen-hrw,hh,H,1.5);sd(0,tyCen+hrw,PH+hh,RLEN,tyCen+hrw,hh,H,1.5);
+    for(let i=0;i<=5;i++){const t=i/5,rx=RLEN*t,rv=PH*(1-t);sd(rx,tyCen-hrw,rv,rx,tyCen-hrw,rv+hh,H,1.2);sd(rx,tyCen+hrw,rv,rx,tyCen+hrw,rv+hh,H,1.2);}
+    sd(RLEN,tyCen-hrw,hh,RLEN+RLVL,tyCen-hrw,hh,H,1.5);sd(RLEN,tyCen+hrw,hh,RLEN+RLVL,tyCen+hrw,hh,H,1.5);
+  }
+  for(const ty of DOCK_TY) dock(ty);
+  dbg(`✅ Entities: ${viewer.entities.values.length}<br>📍 ${baseLat.toFixed(5)}, ${baseLng.toFixed(5)}<br>🔄 ${rot}° &nbsp;↕ ${alt}m`);
+}
+
+function redraw(){
+  if(!viewer||!baseLat) return;
+  const rot=getRotValue();
+  const ox=parseFloat(document.getElementById('ox').value);
+  const oy=parseFloat(document.getElementById('oy').value);
+  const alt=parseFloat(document.getElementById('alt').value);
+  document.getElementById('ox-v').textContent=ox+'m';
+  document.getElementById('oy-v').textContent=oy+'m';
+  document.getElementById('alt-v').textContent=alt+'m';
+  drawTent(rot,ox,oy,alt);
+}
+
+function toggleLayer(key){
+  vis[key]=!vis[key];
+  layers[key].forEach(e=>e.show=vis[key]);
+  document.getElementById('t-'+key).classList.toggle('off',!vis[key]);
+}
+
+function flyTo(){
+  if(!viewer||!baseLat) return;
+  const alt=parseFloat(document.getElementById('alt').value);
+  const rot=getRotValue();
+  const ox=parseFloat(document.getElementById('ox').value);
+  const oy=parseFloat(document.getElementById('oy').value);
+  const lr=baseLat*Math.PI/180;
+  viewer.camera.flyTo({
+    destination:Cesium.Cartesian3.fromDegrees(
+      baseLng+ox/(111320*Math.cos(lr)),
+      baseLat+oy/111320,
+      alt+280
+    ),
+    orientation:{heading:Cesium.Math.toRadians(rot),pitch:Cesium.Math.toRadians(-45),roll:0},
+    duration:1.5
+  });
+}
+
+async function start(){
+  const addr=document.getElementById('addr').value.trim();
+  if(!addr){document.getElementById('err').textContent='Please enter an address.';return;}
+  document.getElementById('err').textContent='';
+  document.getElementById('setup').style.display='none';
+  document.getElementById('loading').style.display='flex';
+  try{
+    document.getElementById('lmsg').textContent='📍 Locating address...';
+    const gr=await fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(addr)}&key=${GKEY}`);
+    const gd=await gr.json();
+    if(gd.status!=='OK') throw new Error('Address not found: '+gd.status);
+    baseLat=gd.results[0].geometry.location.lat;
+    baseLng=gd.results[0].geometry.location.lng;
+
+    document.getElementById('lmsg').textContent='🌏 Initializing Cesium...';
+    Cesium.Ion.defaultAccessToken=CTOKEN;
+    viewer=new Cesium.Viewer('cesiumContainer',{
+      timeline:false,animation:false,baseLayerPicker:false,
+      geocoder:false,homeButton:false,sceneModePicker:false,
+      navigationHelpButton:false,fullscreenButton:false,
+      infoBox:false,selectionIndicator:false,
+      imageryProvider:false,baseLayer:false,
+    });
+    viewer.scene.globe.show=false;
+
+    document.getElementById('lmsg').textContent='🏙 Loading 3D Tiles...';
+    const tileset=await Cesium.Cesium3DTileset.fromUrl(
+      `https://tile.googleapis.com/v1/3dtiles/root.json?key=${GKEY}`,
+      {showCreditsOnScreen:true}
+    );
+    viewer.scene.primitives.add(tileset);
+    viewer.camera.setView({
+      destination:Cesium.Cartesian3.fromDegrees(baseLng,baseLat,400),
+      orientation:{heading:0,pitch:Cesium.Math.toRadians(-50),roll:0}
+    });
+
+    document.getElementById('lmsg').textContent='📐 Detecting ground elevation...';
+    await new Promise(r=>setTimeout(r,3500));
+    const cx=viewer.canvas.clientWidth/2,cy=viewer.canvas.clientHeight/2;
+    const picked=viewer.scene.pickPosition(new Cesium.Cartesian2(cx,cy));
+    if(picked){
+      const carto=Cesium.Cartographic.fromCartesian(picked);
+      const h=Math.round(carto.height);
+      if(h>-100&&h<5000){
+        document.getElementById('alt').value=h;
+        document.getElementById('alt-v').textContent=h+'m';
+      }
+    }
+
+    document.getElementById('loading').style.display='none';
+    document.getElementById('ui').style.display='flex';
+    redraw();
+  }catch(e){
+    document.getElementById('loading').style.display='none';
+    document.getElementById('setup').style.display='flex';
+    document.getElementById('err').textContent='❌ '+e.message;
+    console.error(e);
+  }
+}
+</script>
+</body>
+</html>
